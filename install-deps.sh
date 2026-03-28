@@ -743,9 +743,6 @@ install_dav1d
 install_openh264
 install_ffmpeg
 install_libvpx
-
-if [ "$PLATFORM" = "linux" ]; then
-  install_spdlog
-fi
+install_spdlog
 
 echo -e "${COLOR_GREEN}[ SUCCESS ] All dependencies installed successfully${COLOR_OFF}"
