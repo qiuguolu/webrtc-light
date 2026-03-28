@@ -1,0 +1,185 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'org.webrtc'
+    compileSdk 33
+    ndkVersion "27.2.12479018"
+
+    defaultConfig {
+        minSdk 26
+
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+
+        externalNativeBuild {
+            def ndkMajorVersion = ndkVersion.split("\\.")[0]
+            cmake {
+                arguments "-DGENERATED_JNI_DIR=${project.buildDir}/generated-jni/jni_headers",
+                          "-DANDROID_NDK=${android.ndkDirectory}",
+                          "-DANDROID_API=${ndkMajorVersion}"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path "../../CMakeLists.txt"
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_10
+        targetCompatibility JavaVersion.VERSION_1_10
+    }
+    
+    sourceSets {
+        main {
+            manifest.srcFile './AndroidManifest.xml'
+            java {
+                srcDirs = ['src/java', 'api', '../../rtc_base/java/src']
+            }
+        }
+    }
+}
+
+def generateJniHeaders(List<String> sources, String generatedDir, String namespace) {
+    def inputFiles = []
+    def outputNames = []
+
+    sources.each{ javaFile ->
+        def className = javaFile.substring(javaFile.lastIndexOf('/') + 1, javaFile.lastIndexOf('.'))
+        
+        inputFiles.add("${project.rootDir}/sdk/android/${javaFile}")
+        outputNames.add("${className}_jni.h")
+    }
+
+    def jniZeroScript = "${project.rootDir}/sdk/android/src/third_party/jni_zero/jni_zero.py"
+    def argsList = [ jniZeroScript, 'from-source' ]
+
+    inputFiles.each { input ->
+        argsList.addAll(['--input-file', input ])
+    }
+
+    outputNames.each { output -> 
+        argsList.addAll(['--output-name', output])
+    }
+
+    argsList.addAll(['--output-dir', generatedDir])
+    argsList.addAll(['--namespace', namespace])
+    argsList.addAll(['--allow-private-called-by-natives'])
+    argsList.addAll(['--enable-legacy-natives'])
+    
+    exec {
+        executable 'python3'
+        args argsList
+    }
+}
+
+task generateJni(){
+    println "generate jni configure"
+
+    def generatedDir = file("${project.buildDir}/generated-jni/jni_headers/sdk/android")
+    def namespace = 'webrtc::jni'
+
+    def configs = [
+        [ 
+            sources:[
+                "api/org/webrtc/EncodedImage.java",
+                "api/org/webrtc/VideoCodecInfo.java",
+                "api/org/webrtc/VideoCodecStatus.java",
+                "api/org/webrtc/VideoDecoder.java",
+                "api/org/webrtc/VideoDecoderFactory.java",
+                "api/org/webrtc/VideoDecoderFallback.java",
+                "api/org/webrtc/VideoEncoder.java",
+                "api/org/webrtc/VideoEncoderFactory.java",
+                "api/org/webrtc/VideoEncoderFallback.java",
+                "api/org/webrtc/VideoFrame.java",
+                "api/org/webrtc/VideoSink.java",
+                "src/java/org/webrtc/VideoEncoderWrapper.java",
+                "src/java/org/webrtc/VideoDecoderWrapper.java",
+                "src/java/org/webrtc/WrappedNativeI420Buffer.java",
+                "src/java/org/webrtc/NativeAndroidVideoTrackSource.java"
+            ],
+            output: "generated_video_jni"
+        ],
+        [ 
+            sources:[ 
+                "api/org/webrtc/RefCounted.java"
+            ],
+            output: "generated_base_jni"
+        ],
+        [ 
+            sources:[ 
+                "src/java/org/webrtc/EglBase10Impl.java"
+            ],
+            output: "generated_video_egl_jni"
+        ],
+        [ 
+            sources:[ 
+                "api/org/webrtc/BuiltinAudioDecoderFactoryFactory.java",
+                "api/org/webrtc/BuiltinAudioEncoderFactoryFactory.java"
+            ],
+            output: "generated_builtin_audio_codecs_jni"
+        ],
+        [ 
+            sources:[ 
+                "src/java/org/webrtc/WebRtcClassLoader.java",
+                "src/java/org/webrtc/JniHelper.java",
+                "src/java/org/webrtc/ApplicationContextProvider.java"
+            ],
+            output: "generated_native_api_jni"
+        ],
+        [ 
+            sources:[ 
+                "src/java/org/webrtc/audio/WebRtcAudioRecord.java",
+                "src/java/org/webrtc/audio/WebRtcAudioTrack.java"
+            ],
+            output: "generated_java_audio_device_module_native_jni"
+        ],
+        [ 
+            sources:[ 
+                "src/java/org/webrtc/audio/WebRtcAudioManager.java"
+            ],
+            output: "generated_audio_device_module_base_jni"
+        ],
+        [
+            sources:[ 
+                "api/org/webrtc/audio/JavaAudioDeviceModule.java"
+            ],
+            output: "generated_java_audio_jni"
+        ],
+        [
+            sources:[ 
+                "api/org/webrtc/SoftwareVideoDecoderFactory.java",
+                "api/org/webrtc/SoftwareVideoEncoderFactory.java"
+            ],
+            output: "generated_swcodecs_jni"
+        ]
+    ]
+
+    doLast{
+        println "generate jni execute"
+        configs.each { config -> 
+            generateJniHeaders(config.sources, "${generatedDir}/${config.output}", namespace)
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generateJni)
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.4.1'
+}

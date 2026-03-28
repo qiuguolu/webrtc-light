@@ -1,0 +1,59 @@
+#ifndef EXAMPLES_MEDIA_CONSTANT_H_
+#define EXAMPLES_MEDIA_CONSTANT_H_
+
+#include <stdint.h>
+#include <stdlib.h>
+
+namespace plain {
+
+class MediaConstants {
+ public:
+  static constexpr size_t kNumSsrcs = 6;
+  static constexpr int kNumSimulcastStreams = 3;
+  static constexpr int kDefaultWidth = 320;
+  static constexpr int kDefaultHeight = 180;
+  static constexpr int kDefaultFramerate = 30;
+
+  enum classPayloadTypes : uint8_t {
+    kSendRtxPayloadType = 98,
+    kRtxRedPayloadType = 99,
+    kVideoSendPayloadType = 100,
+    kAudioSendPayloadType = 103,
+    kPayloadTypeH265 = 117,
+    kRedPayloadType = 118,
+    kUlpfecPayloadType = 119,
+    kFlexfecPayloadType = 120,
+    kPayloadTypeH264 = 122,
+    kPayloadTypeVP8 = 123,
+    kPayloadTypeVP9 = 124,
+    kPayloadTypeGeneric = 125,
+    kFakeVideoSendPayloadType = 126,
+  };
+
+  enum : int {
+    kAbsSendTimeExtensionId = 1,
+    kGenericFrameDescriptorExtensionId00,
+    kGenericFrameDescriptorExtensionId01,
+    kTransportSequenceNumberExtensionId,
+    kVideoContentTypeExtensionId,
+    kVideoTimingExtensionId,
+    kRtpExtensionDependencyDescriptor,
+  };
+
+  static constexpr uint32_t kSendRtxSsrcs[kNumSsrcs] = {
+      0xBADCAFD, 0xBADCAFE, 0xBADCAFF, 0xBADCB00, 0xBADCB01, 0xBADCB02};
+  static constexpr uint32_t kVideoSendSsrcs[kNumSsrcs] = {
+      0xC0FFED, 0xC0FFEE, 0xC0FFEF, 0xC0FFF0, 0xC0FFF1, 0xC0FFF2};
+  static constexpr uint32_t kAudioSendSsrc = 0xDEADBEEF;
+  static constexpr uint32_t kFlexfecSendSsrc = 0xBADBEEF;
+  static constexpr uint32_t kReceiverLocalVideoSsrc = 0x123456;
+  static constexpr uint32_t kReceiverLocalAudioSsrc = 0x1234567;
+  static constexpr int kNackRtpHistoryMs = 1000;
+
+ private:
+  MediaConstants() = default;
+};
+
+}  // namespace plain
+
+#endif  // MEDIA_CONSTANT_H_
